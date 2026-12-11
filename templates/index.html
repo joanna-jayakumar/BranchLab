@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BranchLab — Control Hazard and Branch Prediction Simulator</title>
+  <link rel="stylesheet" href="/static/css/theme.css">
+  <link rel="stylesheet" href="/static/css/layout.css">
+  <link rel="stylesheet" href="/static/css/explore.css">
+</head>
+<body>
+<!-- ==================== INITIAL MODE SELECTION SCREEN ==================== -->
+<div id="mode-landing" class="mode-landing mode-hidden" aria-label="Choose BranchLab mode">
+  <div class="landing-inner">
+    <div class="landing-header">
+      <div>
+        <div class="landing-title">BranchLab</div>
+        <div class="landing-subtitle">CPU Pipeline and Branch Prediction Simulator</div>
+      </div>
+      <button class="btn btn-sm btn-ghost" id="btn-landing-theme" title="Switch between Dark and Light themes">Theme: Dark</button>
+    </div>
+
+    <div class="mode-cards">
+      <button class="mode-card" id="btn-choose-explore" type="button">
+        <div>
+          <div class="mode-card-tag">Guided Learning</div>
+          <h2>Explore Mode</h2>
+          <p>Learn how processors execute instructions, handle decisions and improve performance through interactive experiments. No prior technical knowledge required.</p>
+        </div>
+        <div><span class="btn btn-primary">Enter Explore Mode</span></div>
+      </button>
+
+      <button class="mode-card" id="btn-choose-engineering" type="button">
+        <div>
+          <div class="mode-card-tag">Technical Workstation</div>
+          <h2>Engineering Mode</h2>
+          <p>Access the complete CPU pipeline simulator, branch prediction laboratory, performance benchmarking, security laboratory and technical reference.</p>
+        </div>
+        <div><span class="btn">Enter Engineering Mode</span></div>
+      </button>
+    </div>
+
+    <div class="landing-footer">
+      <span>Both modes run on the same cycle-accurate 5-stage RISC simulation engine.</span>
+      <span>100% Offline &middot; Switch modes anytime without losing work</span>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== EXPLORE MODE SHELL ==================== -->
+<div id="explore-shell" class="explore-shell mode-hidden" aria-label="BranchLab Explore Mode">
+  <header class="topnav">
+    <div class="topnav-left">
+      <div class="brand">
+        <span class="brand-name">BranchLab</span>
+        <span class="brand-sub">Explore Mode</span>
+      </div>
+    </div>
+    <div class="topnav-right">
+      <button class="btn btn-sm" id="btn-explore-to-eng" title="Switch to Engineering Mode (preserves existing Engineering state)">Engineering Mode</button>
+      <button class="btn btn-sm btn-ghost" id="btn-explore-mode-menu" title="Return to mode selection screen">Modes</button>
+      <button class="btn btn-sm btn-ghost" id="btn-explore-theme" title="Switch between Dark and Light themes">Theme: Dark</button>
+    </div>
+  </header>
+
+  <div class="explore-lesson-bar">
+    <div class="lesson-nav-list" id="explore-lesson-nav" role="tablist" aria-label="Guided lessons">
+      <button class="lesson-pill active" data-lesson="1">1. Inside a Processor</button>
+      <button class="lesson-pill" data-lesson="2">2. Working in Parallel</button>
+      <button class="lesson-pill" data-lesson="3">3. The Decision Problem</button>
+      <button class="lesson-pill" data-lesson="4">4. Wait, Guess or Restart?</button>
+      <button class="lesson-pill" data-lesson="5">5. Can a Processor Learn?</button>
+      <button class="lesson-pill" data-lesson="6">6. When Guessing Becomes Risky</button>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn btn-sm" id="btn-lesson-prev">Previous</button>
+      <button class="btn btn-sm btn-primary" id="btn-lesson-next">Next Lesson</button>
+    </div>
+  </div>
+
+  <main class="explore-main">
+    <div class="explore-container" id="explore-lesson-body"></div>
+  </main>
+</div>
+
+<!-- ==================== ENGINEERING MODE SHELL ==================== -->
+<div id="engineering-shell" class="app-shell mode-hidden">
+  <!-- Compact Horizontal Navigation Bar -->
+  <header class="topnav">
+    <div class="topnav-left">
+      <div class="brand">
+        <span class="brand-name">BranchLab</span>
+        <span class="brand-sub">Engineering Mode</span>
+      </div>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <button class="nav-tab active" data-ws="simulator">Simulator</button>
+        <button class="nav-tab" data-ws="predictors">Predictors</button>
+        <button class="nav-tab" data-ws="benchmark">Benchmark</button>
+        <button class="nav-tab" data-ws="security">Security</button>
+        <button class="nav-tab" data-ws="reference">Reference</button>
+      </nav>
+    </div>
+    <div class="topnav-right">
+      <button class="btn btn-sm" id="btn-eng-to-explore" title="Switch to Explore Mode (preserves your active simulation)">Explore Mode</button>
+      <button class="btn btn-sm btn-ghost" id="btn-eng-mode-menu" title="Return to mode selection screen">Modes</button>
+      <button class="btn btn-sm btn-ghost" id="btn-theme-toggle" title="Switch between Dark and Light themes">Theme: Dark</button>
+    </div>
+  </header>
+  <div id="eng-replay-banner" class="replay-banner">
+    <span id="eng-replay-text"></span>
+    <button class="btn btn-sm btn-ghost" id="btn-dismiss-replay">Dismiss</button>
+  </div>
+
+  <main class="main-content">
+    <!-- ==================== 1. SIMULATOR WORKSPACE (PRIMARY) ==================== -->
+    <section class="workspace active" id="ws-simulator" aria-label="CPU Pipeline Simulator">
+      <!-- Essential Top Controls -->
+      <div>
+        <div class="sim-topbar">
+          <div class="sim-controls-left">
+            <label class="field-inline">Workload
+              <select id="sel-workload" style="max-width:220px;" title="Select built-in assembly workload"></select>
+            </label>
+            <label class="field-inline">Strategy
+              <select id="sel-strategy" style="max-width:190px;" title="Select branch handling strategy"></select>
+            </label>
+            <button class="btn btn-primary" id="btn-run-toggle" title="Run or pause animated execution">Run</button>
+            <button class="btn" id="btn-step-fwd" title="Advance exactly one clock cycle">Step</button>
+            <button class="btn" id="btn-reset" title="Reset simulation to Cycle 0">Reset</button>
+            <button class="btn" id="btn-open-drawer" title="Open secondary controls and CPU architecture settings">Controls &amp; Config</button>
+          </div>
+          <div class="sim-controls-right">
+            <span class="status-pill" id="sim-status-pill">READY</span>
+            <span class="status-pill accent" id="sim-cycle-pill">Cycle 0</span>
+          </div>
+        </div>
+        <div id="config-dirty-banner" class="dirty-notice">
+          <span>Architecture or predictor settings changed. Apply to start a new simulation with these settings.</span>
+          <button class="btn btn-sm btn-primary" id="btn-apply-dirty">Apply &amp; Reset</button>
+        </div>
+      </div>
+
+      <!-- Central Visual: Live 5-Stage Pipeline Strip -->
+      <div class="pipeline-strip-wrap">
+        <div class="pipeline-strip" id="live-pipeline-strip" aria-label="Live five-stage pipeline">
+          <div class="stage-card" data-stage="IF" id="stage-card-IF">
+            <div class="stage-head"><span class="stage-name">IF — Fetch</span><span class="stage-tag" id="stage-tag-IF">IDLE</span></div>
+            <div class="stage-instr" id="stage-instr-IF">—</div>
+            <div class="stage-meta" id="stage-meta-IF">PC: 0x00000000</div>
+          </div>
+          <div class="stage-arrow" aria-hidden="true">→</div>
+          <div class="stage-card" data-stage="ID" id="stage-card-ID">
+            <div class="stage-head"><span class="stage-name">ID — Decode</span><span class="stage-tag" id="stage-tag-ID">IDLE</span></div>
+            <div class="stage-instr" id="stage-instr-ID">—</div>
+            <div class="stage-meta" id="stage-meta-ID">—</div>
+          </div>
+          <div class="stage-arrow" aria-hidden="true">→</div>
+          <div class="stage-card" data-stage="EX" id="stage-card-EX">
+            <div class="stage-head"><span class="stage-name">EX — Execute</span><span class="stage-tag" id="stage-tag-EX">IDLE</span></div>
+            <div class="stage-instr" id="stage-instr-EX">—</div>
+            <div class="stage-meta" id="stage-meta-EX">—</div>
+          </div>
+          <div class="stage-arrow" aria-hidden="true">→</div>
+          <div class="stage-card" data-stage="MEM" id="stage-card-MEM">
+            <div class="stage-head"><span class="stage-name">MEM — Memory</span><span class="stage-tag" id="stage-tag-MEM">IDLE</span></div>
+            <div class="stage-instr" id="stage-instr-MEM">—</div>
+            <div class="stage-meta" id="stage-meta-MEM">—</div>
+          </div>
+          <div class="stage-arrow" aria-hidden="true">→</div>
+          <div class="stage-card" data-stage="WB" id="stage-card-WB">
+            <div class="stage-head"><span class="stage-name">WB — Write Back</span><span class="stage-tag" id="stage-tag-WB">IDLE</span></div>
+            <div class="stage-instr" id="stage-instr-WB">—</div>
+            <div class="stage-meta" id="stage-meta-WB">—</div>
+          </div>
+        </div>
+        <div class="pipeline-events-line" id="pipeline-events-line">
+          <span class="status-pill" id="strip-run-state">READY</span>
+          <span>PC: <strong id="strip-pc">0x00000000</strong></span>
+          <span>Resolve: <strong id="strip-resolve">EX</strong></span>
+          <span id="strip-active-signals" class="text-muted">No active hazards or forwarding in current cycle.</span>
+        </div>
+      </div>
+
+      <!-- Contextual Tabs below the Live Pipeline -->
+      <div class="sim-detail-area">
+        <div class="subtabs-bar">
+          <div class="subtabs-list" id="sim-subtabs" role="tablist">
+            <button class="subtab active" data-pane="program" role="tab">Program</button>
+            <button class="subtab" data-pane="timing" role="tab">Timing Diagram</button>
+            <button class="subtab" data-pane="regmem" role="tab">Registers &amp; Memory</button>
+            <button class="subtab" data-pane="datapath" role="tab">Datapath</button>
+            <button class="subtab" data-pane="trace" role="tab">Execution Trace</button>
+            <button class="subtab" data-pane="hazards" role="tab">Hazards</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <label class="field-inline" title="Show Program editor alongside the active inspector tab">
+              <input type="checkbox" id="chk-split-view"> Split View
+            </label>
+          </div>
+        </div>
+
+        <div class="sim-panes-container" id="sim-panes-container">
+          <!-- Tab 1: Program Editor -->
+          <div class="sim-pane active" id="pane-program">
+            <div class="pane-toolbar">
+              <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <button class="btn btn-sm btn-primary" id="btn-assemble">Assemble &amp; Load</button>
+                <button class="btn btn-sm" id="btn-validate">Validate</button>
+                <button class="btn btn-sm" id="btn-reset-wl">Reset to Workload</button>
+                <button class="btn btn-sm btn-ghost" id="btn-toggle-wl-info">Workload Info</button>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button class="btn btn-sm" id="btn-import-asm">Import .asm</button>
+                <button class="btn btn-sm" id="btn-export-asm">Export .asm</button>
+                <span class="text-muted" style="font-size:11.5px;">Click line numbers to toggle breakpoints</span>
+              </div>
+            </div>
+            <div id="workload-info-drawer" style="display:none; padding:8px 14px; border-bottom:1px solid var(--border); background:var(--bg-elevated); font-size:12px;"></div>
+            <div class="editor-wrap">
+              <div class="editor-gutter" id="sim-editor-gutter"></div>
+              <textarea class="editor-textarea" id="sim-editor-text" spellcheck="false" aria-label="Assembly program editor"></textarea>
+            </div>
+            <div class="error-box" id="sim-error-box"></div>
+          </div>
+
+          <!-- Tab 2: Timing Diagram -->
+          <div class="sim-pane" id="pane-timing">
+            <div class="pane-toolbar">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <input type="text" id="inp-timing-filter" placeholder="Filter instruction or address..." style="width:200px;">
+                <button class="btn btn-sm" id="btn-timing-zoom-out" title="Zoom out columns">-</button>
+                <button class="btn btn-sm" id="btn-timing-zoom-in" title="Zoom in columns">+</button>
+              </div>
+              <span class="text-muted" style="font-size:11.5px;">Click any cycle header (C1, C2...) to inspect that cycle snapshot</span>
+            </div>
+            <div class="pane-scroll">
+              <table class="timing-table" id="timing-table"></table>
+            </div>
+          </div>
+
+          <!-- Tab 3: Registers & Memory -->
+          <div class="sim-pane" id="pane-regmem">
+            <div class="pane-toolbar">
+              <div style="display:flex; gap:4px;" id="regmem-subtabs">
+                <button class="btn btn-sm btn-primary" data-sub="regs">32 Registers</button>
+                <button class="btn btn-sm" data-sub="pipe">Pipeline Registers</button>
+                <button class="btn btn-sm" data-sub="mem">Data Memory</button>
+                <button class="btn btn-sm" data-sub="alu">ALU &amp; Signals</button>
+              </div>
+              <label class="field-inline" id="lbl-nonzero-regs">
+                <input type="checkbox" id="chk-nonzero-regs"> Non-zero only
+              </label>
+            </div>
+            <div class="pane-scroll" id="inspector-body"></div>
+          </div>
+
+          <!-- Tab 4: Live SVG Datapath -->
+          <div class="sim-pane" id="pane-datapath">
+            <div class="pane-toolbar">
+              <span class="mono" id="datapath-inspect-label">Click any architectural block to inspect active values</span>
+            </div>
+            <div class="pane-scroll" style="padding:10px;">
+              <svg id="cpu-datapath-svg" class="datapath-svg" viewBox="0 0 820 245"></svg>
+            </div>
+          </div>
+
+          <!-- Tab 5: Execution Trace -->
+          <div class="sim-pane" id="pane-trace">
+            <div class="pane-toolbar">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <select id="sel-trace-filter" aria-label="Filter trace events">
+                  <option value="ALL">All Events</option>
+                  <option value="BRANCH_PREDICT">Branch Predict</option>
+                  <option value="BRANCH_RESOLVED">Branch Resolved</option>
+                  <option value="BRANCH_MISPREDICT">Branch Mispredict</option>
+                  <option value="FLUSH">Flush</option>
+                  <option value="DATA_STALL">Data Stall</option>
+                  <option value="CONTROL_STALL">Control Stall</option>
+                  <option value="STRUCTURAL_STALL">Structural Stall</option>
+                  <option value="FORWARD">Forwarding</option>
+                  <option value="REG_WRITE">Register Write</option>
+                  <option value="MEM_READ">Memory Read</option>
+                  <option value="MEM_WRITE">Memory Write</option>
+                </select>
+                <input type="text" id="inp-trace-search" placeholder="Search address, instruction, cycle..." style="width:200px;">
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-sm" id="btn-trace-csv">Export CSV</button>
+                <button class="btn btn-sm" id="btn-trace-json">Export JSON</button>
+              </div>
+            </div>
+            <div class="pane-scroll">
+              <table class="tech-table" id="tbl-trace">
+                <thead><tr><th>Cycle</th><th>Dyn#</th><th>Address</th><th>Stage</th><th>Event</th><th>Details</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 6: Hazards & Forwarding -->
+          <div class="sim-pane" id="pane-hazards">
+            <div class="pane-toolbar">
+              <div class="mono" id="hazard-summary-inline" style="font-size:12px;"></div>
+              <span class="text-muted" style="font-size:11.5px;">Priority: Control Flush &gt; Data Stall &gt; Structural Stall</span>
+            </div>
+            <div class="pane-scroll" style="padding:10px 14px; display:flex; flex-direction:column; gap:12px;">
+              <div>
+                <h4 style="font-size:12px; color:var(--text-secondary); margin-bottom:6px;">Detected Hazards &amp; Recovery</h4>
+                <table class="tech-table" id="tbl-hazard-events">
+                  <thead><tr><th>Cycle</th><th>Category</th><th>Stage</th><th>Instruction</th><th>Description / Recovery</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div>
+                <h4 style="font-size:12px; color:var(--text-secondary); margin-bottom:6px;">Forwarding Events</h4>
+                <table class="tech-table" id="tbl-forward-events">
+                  <thead><tr><th>Cycle</th><th>Stage</th><th>Instruction</th><th>Path</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Bottom Status Bar + Expandable Performance Details -->
+      <footer class="sim-statusbar">
+        <div class="stat-strip">
+          <div class="stat-item"><span>Cycles:</span><strong id="sb-cycles">0</strong></div>
+          <div class="stat-item"><span>Retired:</span><strong id="sb-retired">0</strong></div>
+          <div class="stat-item"><span>CPI:</span><strong id="sb-cpi">N/A</strong></div>
+          <div class="stat-item"><span>Branch Accuracy:</span><strong id="sb-acc">N/A</strong></div>
+          <div class="stat-item"><span>Oracle:</span><strong id="sb-oracle">—</strong></div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-sm" id="btn-toggle-perf">Performance Details ▴</button>
+        </div>
+      </footer>
+
+      <!-- Expandable Performance Details Overlay -->
+      <div class="perf-drawer" id="perf-drawer" aria-label="Detailed performance metrics">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="font-size:13px;">Complete Performance Metrics (Simulated CPU vs Python Runtime)</h3>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" id="btn-perf-save">Save Run</button>
+            <button class="btn btn-sm" id="btn-perf-pdf">Export PDF</button>
+            <button class="btn btn-sm btn-ghost" id="btn-close-perf">Close</button>
+          </div>
+        </div>
+        <div id="perf-details-grid" class="summary-strip"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. PREDICTORS WORKSPACE ==================== -->
+    <section class="workspace" id="ws-predictors" aria-label="Branch Prediction Laboratory">
+      <div class="page-container">
+        <div class="section-bar">
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+            <label class="field"><span>Predictor</span>
+              <select id="lab-sel-strategy" style="min-width:210px;"></select>
+            </label>
+            <label class="field"><span>Outcome Sequence (T / N)</span>
+              <input type="text" id="inp-lab-seq" value="TTTTNTTTTN" class="mono" style="width:190px;">
+            </label>
+            <div style="display:flex; gap:4px; padding-bottom:2px;">
+              <button class="btn btn-sm preset-seq" data-seq="TTTTN">TTTTN</button>
+              <button class="btn btn-sm preset-seq" data-seq="TNTNTNTN">TNTNTN</button>
+              <button class="btn btn-sm preset-seq" data-seq="TTNNTTNN">TTNN</button>
+              <button class="btn btn-sm preset-seq" data-seq="TTTTNTTTTN">TTTTN×2</button>
+            </div>
+            <!-- Contextual Predictor Parameters (shown only when relevant) -->
+            <label class="field" id="lab-param-init"><span>Initial State</span>
+              <select id="sel-lab-init">
+                <option value="0">00 (SNT / 0)</option>
+                <option value="1" selected>01 (WNT / 1)</option>
+                <option value="2">10 (WT)</option>
+                <option value="3">11 (ST)</option>
+              </select>
+            </label>
+            <label class="field" id="lab-param-bht"><span>BHT / PHT Size</span>
+              <select id="sel-lab-bht">
+                <option value="4">4</option>
+                <option value="8">8</option>
+                <option value="16" selected>16</option>
+                <option value="32">32</option>
+              </select>
+            </label>
+            <label class="field" id="lab-param-ghr"><span>GHR Width</span>
+              <select id="sel-lab-ghr">
+                <option value="2">2 bits</option>
+                <option value="4" selected>4 bits</option>
+                <option value="6">6 bits</option>
+              </select>
+            </label>
+            <label class="field" id="lab-param-lht"><span>Local History Width</span>
+              <select id="sel-lab-lht">
+                <option value="2">2 bits</option>
+                <option value="4" selected>4 bits</option>
+                <option value="6">6 bits</option>
+              </select>
+            </label>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-primary" id="btn-lab-run">Execute All</button>
+            <button class="btn" id="btn-lab-step">Step</button>
+            <button class="btn" id="btn-lab-reset">Reset</button>
+          </div>
+        </div>
+
+        <!-- Essential Prediction Summary -->
+        <div class="summary-strip" id="lab-summary-strip">
+          <div class="summary-cell"><div class="lbl">Progress</div><div class="val" id="lab-kpi-step">0 / 0</div></div>
+          <div class="summary-cell"><div class="lbl">Current Prediction</div><div class="val" id="lab-kpi-pred">—</div></div>
+          <div class="summary-cell"><div class="lbl">Actual Outcome</div><div class="val" id="lab-kpi-actual">—</div></div>
+          <div class="summary-cell"><div class="lbl">Accuracy</div><div class="val" id="lab-kpi-acc">N/A</div></div>
+          <div class="summary-cell"><div class="lbl">Hardware Storage</div><div class="val" id="lab-kpi-bits">0 bits</div></div>
+        </div>
+
+        <!-- Contextual Predictor Tabs -->
+        <div class="section-card">
+          <div class="subtabs-bar" style="padding:0 12px;">
+            <div class="subtabs-list" id="lab-subtabs">
+              <button class="subtab active" data-labtab="transitions">State Transitions</button>
+              <button class="subtab" data-labtab="bht">Branch History Table</button>
+              <button class="subtab" data-labtab="btb">Branch Target Buffer</button>
+              <button class="subtab" data-labtab="ghr">Global History</button>
+              <button class="subtab" data-labtab="lht">Local History</button>
+              <button class="subtab" data-labtab="tournament">Tournament Selection</button>
+              <button class="subtab" data-labtab="trace">Prediction Trace</button>
+            </div>
+            <span class="text-muted mono" style="font-size:11.5px;" id="lab-active-label"></span>
+          </div>
+          <div class="section-card-body" id="lab-tab-content"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. BENCHMARK WORKSPACE ==================== -->
+    <section class="workspace" id="ws-benchmark" aria-label="Performance Benchmarking">
+      <div class="page-container">
+        <div class="section-bar">
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end;">
+            <label class="field"><span>Workload</span>
+              <select id="bench-sel-workload" style="max-width:240px;"></select>
+            </label>
+            <label class="field"><span>Baseline Strategy</span>
+              <select id="sel-bench-baseline" style="max-width:200px;"></select>
+            </label>
+            <div class="popover-wrap">
+              <button class="btn" id="btn-bench-strats-toggle">Strategies (<span id="bench-strat-count">10</span>) ▾</button>
+              <div class="popover-menu" id="bench-strats-menu">
+                <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+                  <strong style="font-size:11.5px;">Select Strategies</strong>
+                  <button class="btn btn-sm btn-ghost" id="btn-bench-select-all">All</button>
+                </div>
+                <div id="bench-strategy-checks" style="display:flex; flex-direction:column; gap:4px;"></div>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn btn-primary" id="btn-bench-run">Run Benchmark</button>
+            <div class="popover-wrap">
+              <button class="btn" id="btn-bench-export-toggle">Export ▾</button>
+              <div class="popover-menu" id="bench-export-menu" style="min-width:160px;">
+                <button class="btn btn-sm" id="btn-bench-save">Save to SQLite</button>
+                <button class="btn btn-sm" id="btn-bench-pdf">Download PDF Report</button>
+                <button class="btn btn-sm" id="btn-bench-csv">Download CSV</button>
+                <button class="btn btn-sm" id="btn-bench-json">Download JSON</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="bench-verify-status" class="mono" style="font-size:12px;"></div>
+
+        <!-- Single Primary Comparison Chart with Metric Selector -->
+        <div class="section-card">
+          <div class="section-card-head">
+            <h3 id="bench-chart-title">Total Clock Cycles by Strategy</h3>
+            <label class="field-inline">Chart Metric
+              <select id="sel-bench-chart-metric">
+                <option value="total_cycles" selected>Total Clock Cycles</option>
+                <option value="cpi">CPI (Cycles per Retired Instruction)</option>
+                <option value="direction_accuracy_pct">Direction Prediction Accuracy (%)</option>
+                <option value="next_pc_accuracy_pct">Next-PC Prediction Accuracy (%)</option>
+                <option value="speedup">Speedup vs Baseline (x)</option>
+                <option value="flushed_instructions">Flushed Instructions</option>
+                <option value="total_unique_stalled_cycles">Unique Stalled Cycles</option>
+              </select>
+            </label>
+          </div>
+          <div class="section-card-body">
+            <canvas id="chart-bench-primary" class="chart-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Concise Default Results Table -->
+        <div class="section-card">
+          <div class="section-card-head">
+            <h3>Primary Comparison Results (Click headers to sort)</h3>
+            <span class="text-muted" style="font-size:11.5px;">All strategies use identical CPU settings and reset state between runs</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="tech-table" id="tbl-bench-results">
+              <thead>
+                <tr>
+                  <th class="sortable" data-col="strategy_name">Strategy</th>
+                  <th class="sortable" data-col="total_cycles">Cycles</th>
+                  <th class="sortable" data-col="cpi">CPI</th>
+                  <th class="sortable" data-col="direction_accuracy_pct">Direction Accuracy</th>
+                  <th class="sortable" data-col="speedup">Speedup</th>
+                  <th>Oracle Verification</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Expandable Advanced Metrics & Table Size Sweep -->
+        <details class="expand-box" id="bench-advanced-details">
+          <summary>Advanced Metrics, Predictor Overhead, BTB Statistics &amp; BHT Size Sweep</summary>
+          <div class="section-card-body" style="display:flex; flex-direction:column; gap:14px;">
+            <div style="overflow-x:auto;">
+              <table class="tech-table" id="tbl-bench-advanced">
+                <thead>
+                  <tr>
+                    <th>Strategy</th><th>IPC</th><th>Next-PC Acc</th><th>Flushes</th><th>Ctrl / Data / Struct Stalls</th><th>BTB Hits/Misses</th><th>Utilization</th><th>Storage (bits)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div id="bench-sweep-container"></div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== 4. SECURITY WORKSPACE (GUIDED 5-STEP) ==================== -->
+    <section class="workspace" id="ws-security" aria-label="Conceptual CPU Security Laboratory">
+      <div class="page-container">
+        <div class="disclaimer-note">
+          <strong>Conceptual Educational Model:</strong> Uses a separate toy speculative-execution and synthetic cache model on fictional data only. Does not access host memory or reproduce real hardware exploits.
+        </div>
+
+        <div class="section-bar">
+          <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end;">
+            <label class="field"><span>Access Index (In-Bounds: 0–7, Out-of-Bounds: 8–15)</span>
+              <input type="number" id="sec-access-idx" value="10" min="0" max="15" style="width:120px;">
+            </label>
+            <label class="field"><span>Fictional Restricted Value (0–15)</span>
+              <input type="number" id="sec-secret-val" value="11" min="0" max="15" style="width:120px;">
+            </label>
+            <label class="field"><span>Mitigation</span>
+              <select id="sec-mitigation" style="width:240px;">
+                <option value="none">Unmitigated Speculation (Baseline)</option>
+                <option value="speculation_barrier">Speculation Barrier (LFENCE-style)</option>
+                <option value="index_masking">Branchless Index Masking</option>
+                <option value="cache_flush_on_mispredict">Transient Cache Invalidation on Squash</option>
+              </select>
+            </label>
+          </div>
+          <button class="btn btn-primary" id="btn-sec-run">Run Experiment</button>
+        </div>
+
+        <!-- 5-Step Guided Stepper -->
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div class="stepper" id="sec-stepper">
+            <button class="step-btn active" data-secstep="1">1. Initial State</button>
+            <button class="step-btn" data-secstep="2">2. Speculative Execution</button>
+            <button class="step-btn" data-secstep="3">3. Branch Recovery</button>
+            <button class="step-btn" data-secstep="4">4. Arch vs Microarch Effects</button>
+            <button class="step-btn" data-secstep="5">5. Mitigation Comparison</button>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-sm" id="btn-sec-prev">Previous</button>
+            <button class="btn btn-sm btn-primary" id="btn-sec-next">Next Step</button>
+          </div>
+        </div>
+
+        <div class="section-card">
+          <div class="section-card-head">
+            <h3 id="sec-step-title">Step 1 — Initial State</h3>
+            <span class="status-pill" id="sec-status-pill">—</span>
+          </div>
+          <div class="section-card-body" id="sec-step-body"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. REFERENCE WORKSPACE (INDEXED) ==================== -->
+    <section class="workspace" id="ws-reference" aria-label="Technical Reference, Experiments & Reports">
+      <div class="ref-layout">
+        <aside class="ref-sidebar">
+          <input type="text" id="inp-ref-search" placeholder="Filter reference topics..." aria-label="Filter reference topics">
+          <button class="ref-nav-btn active" data-ref="experiments">Saved Experiments</button>
+          <button class="ref-nav-btn" data-ref="reports">Report Generation</button>
+          <button class="ref-nav-btn" data-ref="architecture">CPU Architecture</button>
+          <button class="ref-nav-btn" data-ref="isa">Instruction Set (22)</button>
+          <button class="ref-nav-btn" data-ref="hazards">Pipeline Hazards</button>
+          <button class="ref-nav-btn" data-ref="predictors">Branch Prediction</button>
+          <button class="ref-nav-btn" data-ref="formulas">Performance Formulas</button>
+          <button class="ref-nav-btn" data-ref="security">Security Concepts</button>
+          <button class="ref-nav-btn" data-ref="manual">User Manual</button>
+          <button class="ref-nav-btn" data-ref="limitations">Assumptions &amp; Limitations</button>
+        </aside>
+
+        <div class="ref-content">
+          <!-- Saved Experiments -->
+          <article class="ref-section active" id="ref-experiments">
+            <h2>Saved Experiments (SQLite)</h2>
+            <p>All saved programs, simulation runs, and benchmark comparisons are stored locally in <code>data/branchlab.db</code> for full offline reproducibility.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin:12px 0; align-items:flex-end;">
+              <label class="field"><span>Experiment Name</span>
+                <input type="text" id="inp-exp-name" value="BranchLab_Experiment_1" style="width:240px;">
+              </label>
+              <button class="btn btn-primary" id="btn-exp-save-sim">Save Active Simulation</button>
+              <button class="btn" id="btn-exp-save-prog">Save Program</button>
+              <button class="btn" id="btn-exp-save-bench">Save Last Benchmark</button>
+              <button class="btn btn-ghost" id="btn-exp-refresh">Refresh</button>
+            </div>
+            <h3>Saved Simulation Runs</h3>
+            <table class="tech-table" id="tbl-saved-sims">
+              <thead><tr><th>ID</th><th>Experiment</th><th>Strategy</th><th>Cycles</th><th>CPI</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <h3>Saved Benchmarks</h3>
+            <table class="tech-table" id="tbl-saved-benchmarks">
+              <thead><tr><th>ID</th><th>Benchmark</th><th>Baseline</th><th>Oracle</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <h3>Saved Assembly Programs</h3>
+            <table class="tech-table" id="tbl-saved-programs">
+              <thead><tr><th>ID</th><th>Name</th><th>Created</th><th>Actions</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </article>
+
+          <!-- Report Generation -->
+          <article class="ref-section" id="ref-reports">
+            <h2>Report Generation &amp; Exports</h2>
+            <p>Generate downloadable technical reports directly from verified simulation and benchmark data.</p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin:14px 0; align-items:flex-end;">
+              <label class="field"><span>Report Title</span>
+                <input type="text" id="inp-report-title" value="BranchLab_Technical_Report" style="width:260px;">
+              </label>
+              <button class="btn btn-primary" id="btn-rep-pdf">Download PDF Report</button>
+              <button class="btn" id="btn-rep-trace-csv">Download Trace CSV</button>
+              <button class="btn" id="btn-rep-bench-csv">Download Benchmark CSV</button>
+              <button class="btn" id="btn-rep-json">Download Full JSON</button>
+            </div>
+            <p>PDF reports include CPU configuration, assembly source, verified performance metrics, non-zero architectural register results, benchmark comparison tables, vector cycle bar charts, execution trace excerpts, and disclosed limitations.</p>
+          </article>
+
+          <!-- CPU Architecture -->
+          <article class="ref-section" id="ref-architecture">
+            <h2>CPU Architecture</h2>
+            <p>BranchLab simulates a simplified single-issue, in-order, five-stage (<strong>IF → ID → EX → MEM → WB</strong>) 32-bit RISC-style processor.</p>
+            <ul>
+              <li><strong>Register File:</strong> 32 general-purpose 32-bit registers (<code>R0</code>–<code>R31</code>); <code>R0</code> is hardwired to zero. Split-cycle timing allows WB writes in the first half and ID reads in the second half of a clock cycle.</li>
+              <li><strong>Arithmetic:</strong> Explicit 32-bit two's-complement wrapping semantics; signed comparisons for <code>BLT</code>, <code>BGE</code>, <code>BGT</code>, <code>BLE</code>.</li>
+              <li><strong>Memory:</strong> 4-byte instruction addressing; little-endian byte-addressable data memory (4096 bytes default, 4-byte aligned word access).</li>
+              <li><strong>Pipeline Registers:</strong> <code>IF/ID</code>, <code>ID/EX</code>, <code>EX/MEM</code>, <code>MEM/WB</code> updated via strict two-phase commit so no instruction advances multiple stages per cycle.</li>
+              <li><strong>Branch Resolution:</strong> Configurable in <code>ID</code>, <code>EX</code> (default), or <code>MEM</code> with full operand forwarding and flush recovery.</li>
+            </ul>
+          </article>
+
+          <!-- Instruction Set -->
+          <article class="ref-section" id="ref-isa">
+            <h2>Custom 32-Bit RISC Instruction Set (22 Instructions)</h2>
+            <table class="tech-table" id="tbl-ref-isa" style="margin-top:10px;">
+              <thead><tr><th>Mnemonic</th><th>Category</th><th>Syntax</th><th>Semantics</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </article>
+
+          <!-- Pipeline Hazards -->
+          <article class="ref-section" id="ref-hazards">
+            <h2>Pipeline Hazards &amp; Resolution Priority</h2>
+            <p>When multiple hazards occur in the same cycle, BranchLab enforces deterministic hardware priority:</p>
+            <ul>
+              <li><strong>Priority 1 — Control Hazard Recovery (Flush):</strong> Mispredicted branches in the configured resolution stage squash younger speculative instructions and redirect PC.</li>
+              <li><strong>Priority 2 — Data Hazard Stall (RAW / Load-Use):</strong> Freezes PC and <code>IF/ID</code> and inserts a bubble into <code>ID/EX</code>. With forwarding enabled, EX/MEM and MEM/WB bypasses eliminate ALU-to-ALU stalls, leaving only unavoidable 1-cycle load-use stalls (and branch-in-ID dependencies).</li>
+              <li><strong>Priority 3 — Structural Hazard Stall (Unified Memory):</strong> Under single-port unified memory, a <code>LOAD</code>/<code>STORE</code> in <code>MEM</code> takes port priority over <code>IF</code>, stalling instruction fetch for 1 cycle.</li>
+            </ul>
+            <h3>Why WAR and WAW Hazards Do Not Occur</h3>
+            <p>In a single-issue, in-order 5-stage pipeline, all register reads happen in <code>ID</code> and all writes commit in program order in <code>WB</code>. Write-After-Read (WAR) and Write-After-Write (WAW) hazards arise only in out-of-order or variable-latency writeback architectures.</p>
+          </article>
+
+          <!-- Branch Prediction -->
+          <article class="ref-section" id="ref-predictors">
+            <h2>Branch Prediction Algorithms (10 Strategies)</h2>
+            <table class="tech-table" id="tbl-ref-strategies" style="margin-top:10px;">
+              <thead><tr><th>Strategy</th><th>Category</th><th>Behavior</th></tr></thead>
+              <tbody></tbody>
+            </table>
+            <p style="margin-top:10px;"><strong>Important Equivalence Note:</strong> <em>Sequential Fetch with Flush Recovery</em> and <em>Always Not Taken</em> are logically equivalent under identical pipeline assumptions and produce identical cycle counts.</p>
+          </article>
+
+          <!-- Performance Formulas -->
+          <article class="ref-section" id="ref-formulas">
+            <h2>Performance Metrics &amp; Formulas</h2>
+            <ul>
+              <li><strong>CPI:</strong> <code>Total Clock Cycles / Retired Instructions</code> (displayed as <code>N/A</code> when retired = 0).</li>
+              <li><strong>IPC:</strong> <code>Retired Instructions / Total Clock Cycles</code>.</li>
+              <li><strong>Direction Accuracy (%):</strong> <code>Correct Direction Predictions / Total Conditional Branches × 100</code>.</li>
+              <li><strong>Next-PC Accuracy (%):</strong> Requires both correct direction and correct target in <code>IF</code> (distinguishes BTB misses from direction accuracy).</li>
+              <li><strong>Speedup:</strong> <code>Baseline Cycles / Strategy Cycles</code> against the explicitly selected baseline.</li>
+              <li><strong>Unique Stalled Cycles:</strong> Counts each cycle with at least one stall/flush once to prevent double-counting overlapping hazards.</li>
+            </ul>
+          </article>
+
+          <!-- Security Concepts -->
+          <article class="ref-section" id="ref-security">
+            <h2>Microarchitectural Security Concepts</h2>
+            <p>Modern processors speculatively execute instructions past unresolved branches. On misprediction, <strong>architectural state</strong> (registers, committed memory) is rolled back cleanly, but <strong>microarchitectural state</strong> (such as cache lines loaded during the transient window) may persist.</p>
+            <p>In Spectre v1 (Bounds-Check Bypass), an attacker trains a branch predictor to speculate past an array bounds check, transiently loading a secret-dependent cache line and later inferring the value via cache hit-vs-miss timing. Mitigations include serialization barriers (<code>LFENCE</code>), branchless index masking, and transient cache isolation—each introducing a measurable performance vs. security trade-off.</p>
+          </article>
+
+          <!-- User Manual -->
+          <article class="ref-section" id="ref-manual">
+            <h2>User Manual &amp; Offline Operation</h2>
+            <ul>
+              <li><strong>Quick Start:</strong> Select any of the 22 workloads and a branch strategy in the Simulator toolbar, then click <strong>Run</strong> or <strong>Step</strong>.</li>
+              <li><strong>Advanced Settings:</strong> Click <strong>Controls &amp; Config</strong> to access Step Back, Jump to Cycle, Run All, Verify Oracle, Branch Resolution stage (ID/EX/MEM), Forwarding toggle, Harvard/Unified memory, BHT/BTB sizing, and initial register/memory values.</li>
+              <li><strong>Breakpoints:</strong> Open the <strong>Program</strong> tab and click any line number in the left gutter.</li>
+              <li><strong>Offline Guarantee:</strong> BranchLab runs strictly on <code>http://127.0.0.1:5050</code> with zero external CDNs, APIs, or telemetry. Full academic documentation is located in <code>docs/</code>.</li>
+            </ul>
+          </article>
+
+          <!-- Assumptions & Limitations -->
+          <article class="ref-section" id="ref-limitations">
+            <h2>Architectural Assumptions &amp; Known Limitations</h2>
+            <ul>
+              <li>Simplified educational 5-stage 32-bit RISC model; not a commercial processor emulator or full RISC-V RV32I implementation.</li>
+              <li>Non-speculative predictor/GHR/LHT/BTB updates occur upon branch resolution; wrong-path flushed branches never train predictors.</li>
+              <li><code>HALT</code> stops further fetching but terminates execution only upon non-speculative retirement in <code>WB</code>.</li>
+              <li>The Security workspace uses an intentionally separated synthetic cache/speculation model on fictional data only; an ordinary in-order 5-stage pipeline does not reproduce real Spectre exploits.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Slide-Over Secondary Controls & Architecture Config Drawer -->
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="settings-drawer" id="settings-drawer" aria-label="Secondary simulation controls and CPU settings">
+  <div class="drawer-head">
+    <strong>Controls &amp; Architecture Config</strong>
+    <button class="btn btn-sm btn-ghost" id="btn-close-drawer">Close</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-section">
+      <h4>Execution Controls</h4>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <button class="btn btn-sm" id="btn-step-back">Step Back</button>
+        <button class="btn btn-sm" id="btn-run-complete">Run to Completion</button>
+        <button class="btn btn-sm" id="btn-run-bp">Run to Breakpoint</button>
+        <button class="btn btn-sm" id="btn-verify-oracle">Verify Oracle</button>
+      </div>
+      <div class="drawer-grid">
+        <label class="field"><span>Jump to Recorded Cycle</span>
+          <div style="display:flex; gap:4px;">
+            <input type="number" id="inp-jump-cycle" min="0" value="0" style="width:100%;">
+            <button class="btn btn-sm" id="btn-jump-cycle">Go</button>
+          </div>
+        </label>
+        <label class="field"><span>Playback Speed</span>
+          <select id="sel-speed">
+            <option value="800">Slow (0.8s)</option>
+            <option value="300" selected>Medium (0.3s)</option>
+            <option value="80">Fast (80ms)</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h4>Pipeline &amp; Memory Architecture</h4>
+      <div class="drawer-grid">
+        <label class="field"><span>Branch Resolution Stage</span>
+          <select id="sel-resolve">
+            <option value="ID">ID</option>
+            <option value="EX" selected>EX (Default)</option>
+            <option value="MEM">MEM</option>
+          </select>
+        </label>
+        <label class="field"><span>Memory Architecture</span>
+          <select id="sel-mem-arch">
+            <option value="harvard" selected>Harvard (Dual-Port)</option>
+            <option value="unified">Unified (Single-Port)</option>
+          </select>
+        </label>
+      </div>
+      <label class="field-inline" style="margin-top:8px;">
+        <input type="checkbox" id="chk-forwarding" checked> Enable EX/MEM &amp; MEM/WB Forwarding
+      </label>
+    </div>
+
+    <div class="drawer-section">
+      <h4>Branch Predictor &amp; BTB Parameters</h4>
+      <div class="drawer-grid">
+        <label class="field"><span>BHT / PHT Size</span>
+          <select id="cfg-bht-size">
+            <option value="2">2</option><option value="4">4</option><option value="8">8</option>
+            <option value="16" selected>16</option><option value="32">32</option><option value="64">64</option>
+          </select>
+        </label>
+        <label class="field"><span>BTB Capacity</span>
+          <select id="cfg-btb-size">
+            <option value="2">2</option><option value="4">4</option>
+            <option value="8" selected>8</option><option value="16">16</option><option value="32">32</option>
+          </select>
+        </label>
+        <label class="field"><span>BTB Replacement</span>
+          <select id="cfg-btb-policy">
+            <option value="lru" selected>LRU</option>
+            <option value="fifo">FIFO</option>
+          </select>
+        </label>
+        <label class="field"><span>GHR Width (bits)</span>
+          <select id="cfg-ghr-width">
+            <option value="2">2</option><option value="4" selected>4</option>
+            <option value="6">6</option><option value="8">8</option>
+          </select>
+        </label>
+      </div>
+      <label class="field-inline" style="margin-top:8px;">
+        <input type="checkbox" id="cfg-ideal-btb"> Ideal BTB Mode (Zero-Cycle Target Comparison)
+      </label>
+    </div>
+
+    <div class="drawer-section">
+      <h4>Safeguards &amp; Initial State</h4>
+      <div class="drawer-grid">
+        <label class="field"><span>Max Cycles</span>
+          <input type="number" id="cfg-max-cycles" value="5000" min="10" max="100000">
+        </label>
+        <label class="field"><span>Max Retired Instrs</span>
+          <input type="number" id="cfg-max-retired" value="2000" min="10" max="50000">
+        </label>
+      </div>
+      <label class="field" style="margin-top:8px;"><span>Initial Registers (optional JSON, e.g. {"1": 10})</span>
+        <input type="text" id="cfg-init-regs" class="mono" placeholder='{}'>
+      </label>
+      <label class="field" style="margin-top:6px;"><span>Initial Data Memory (optional JSON, e.g. {"0": 42})</span>
+        <input type="text" id="cfg-init-mem" class="mono" placeholder='{}'>
+      </label>
+    </div>
+
+    <div style="display:flex; gap:8px; padding-top:4px;">
+      <button class="btn btn-primary" id="btn-drawer-apply" style="flex:1;">Apply &amp; Reset Simulation</button>
+    </div>
+  </div>
+</aside>
+
+<input type="file" id="hidden-file-input" accept=".asm,.s,.txt" style="display:none;">
+
+<script src="/static/js/api.js"></script>
+<script src="/static/js/datapath.js"></script>
+<script src="/static/js/timing.js"></script>
+<script src="/static/js/charts.js"></script>
+<script src="/static/js/explore.js"></script>
+<script src="/static/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+/* BranchLab MicroArch v2 Theme — Restrained Engineering Utility (Dark & Light) */
+
+:root {
+  --bg-app: #191B1E;
+  --bg-surface: #1F2226;
+  --bg-elevated: #272B30;
+  --bg-input: #141619;
+  --bg-hover: #2C3036;
+  --bg-active: #273440;
+
+  --border: #363A40;
+  --border-strong: #494E56;
+
+  --accent: #6C93B0;
+  --accent-hover: #7EA5C2;
+  --accent-fg: #111417;
+
+  --text-primary: #DADDE1;
+  --text-secondary: #9CA3AD;
+  --text-muted: #767E89;
+
+  --semantic-ok: #7FA886;
+  --semantic-warn: #C29864;
+  --semantic-err: #C47474;
+
+  /* Muted pipeline stage semantics */
+  --stage-if: #3B5F7A;
+  --stage-id: #3A6B6E;
+  --stage-ex: #62507D;
+  --stage-mem: #8A6A3E;
+  --stage-wb: #4A7356;
+  --stage-stall: #7D5F32;
+  --stage-flush: #824242;
+  --stage-idle: #2A2E33;
+  --stage-fg: #EEF1F5;
+
+  --radius: 3px;
+  --font-ui: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "Consolas", "Cascadia Mono", "Courier New", monospace;
+}
+
+[data-theme="light"] {
+  --bg-app: #F3F5F7;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #E9EDF1;
+  --bg-input: #FFFFFF;
+  --bg-hover: #E6EBF0;
+  --bg-active: #DCE7F1;
+
+  --border: #D2D8E0;
+  --border-strong: #B4BEC9;
+
+  --accent: #2F5D82;
+  --accent-hover: #244A68;
+  --accent-fg: #FFFFFF;
+
+  --text-primary: #1B1F23;
+  --text-secondary: #4D5660;
+  --text-muted: #6E7782;
+
+  --semantic-ok: #2D6E3E;
+  --semantic-warn: #8F5E1A;
+  --semantic-err: #A13838;
+
+  --stage-if: #3D6B8E;
+  --stage-id: #367074;
+  --stage-ex: #645184;
+  --stage-mem: #8E6A38;
+  --stage-wb: #3F734D;
+  --stage-stall: #946C2E;
+  --stage-flush: #994343;
+  --stage-idle: #E2E6EB;
+  --stage-fg: #FFFFFF;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.mono { font-family: var(--font-mono); }
+.text-muted { color: var(--text-secondary); }
+.text-ok { color: var(--semantic-ok); }
+.text-warn { color: var(--semantic-warn); }
+.text-err { color: var(--semantic-err); }
+.text-accent { color: var(--accent); }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }

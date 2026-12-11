@@ -1,0 +1,11 @@
+strategy,strategy_name,verified,total_cycles,retired_instructions,cpi,ipc,direction_accuracy_pct,next_pc_accuracy_pct,misprediction_rate_pct,control_stall_cycles,data_stall_cycles,structural_stall_cycles,total_unique_stalled_cycles,flushed_instructions,forwarding_events,btb_hits,btb_misses,speedup,cycle_reduction_pct,total_memory_bits
+stall_until_resolution,Stall Until Branch Resolution,True,102,63,1.619,0.6176,,,,35,0,0,20,0,25,0,0,1.0,0.0,488
+sequential_flush,Sequential Fetch with Flush Recovery,True,97,63,1.5397,0.6495,25.0,25.0,75.0,15,0,0,15,15,25,18,2,1.0515,4.9,488
+always_taken,Always Taken,True,79,63,1.254,0.7975,75.0,65.0,25.0,5,0,0,7,5,25,18,2,1.2911,22.55,488
+always_not_taken,Always Not Taken,True,97,63,1.5397,0.6495,25.0,25.0,75.0,15,0,0,15,15,25,18,2,1.0515,4.9,488
+btfnt,"Backward Taken, Forward Not Taken (BTFNT)",True,79,63,1.254,0.7975,75.0,65.0,25.0,5,0,0,7,5,25,18,2,1.2911,22.55,488
+one_bit,One-Bit Dynamic Predictor,True,87,63,1.381,0.7241,50.0,50.0,50.0,10,0,0,10,10,25,18,2,1.1724,14.71,504
+two_bit,Two-Bit Saturating Counter,True,81,63,1.2857,0.7778,65.0,65.0,35.0,7,0,0,7,7,25,18,2,1.2593,20.59,520
+gshare,Gshare Predictor,True,85,63,1.3492,0.7412,55.0,55.0,45.0,9,0,0,9,9,25,18,2,1.2,16.67,524
+local_history,Local-History Two-Level Adaptive,True,80,63,1.2698,0.7875,70.0,65.0,30.0,6,0,0,7,6,25,18,2,1.275,21.57,584
+tournament,Tournament Predictor,True,80,63,1.2698,0.7875,70.0,65.0,30.0,6,0,0,7,6,25,18,2,1.275,21.57,652
