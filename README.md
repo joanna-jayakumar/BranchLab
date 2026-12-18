@@ -41,3 +41,7 @@ Initial setup may require internet access to install dependencies. Runtime is lo
 
 ## Experimental finding
 For the supplied W09 repeated-loop benchmark, stalling requires 102 cycles and Always Taken/BTFNT require 79 (1.29x speedup). All ten strategies report reference-interpreter verification. The supplied W12 correlated-branch experiment favors Gshare (83 vs 119 cycles). These are simulated results, not physical CPU measurements.
+
+## Demonstration Video
+
+[Watch the BranchLab Demonstration](docs/demonstration/BranchLab_Demo.mp4)
